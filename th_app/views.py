@@ -4,7 +4,7 @@ from django.db import models
 from django.db.models import Sum, Q
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.contrib.auth import login, update_session_auth_hash
+from django.contrib.auth import login, update_session_auth_hash, logout
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -324,10 +324,18 @@ def ver_ejercicios(request, leccion_id):
 @solo_admin
 def crear_ejercicio(request):
     leccion_id = request.GET.get('leccion')
+    modulo_id = request.GET.get('modulo')
+    
     leccion = get_object_or_404(Leccion, id=leccion_id) if leccion_id else None
+    if leccion:
+        modulo = leccion.id_modulo
+    elif modulo_id:
+        modulo = get_object_or_404(Modulo, id=modulo_id)
+    else:
+        modulo = None
 
     if request.method == 'POST':
-        form = formsEjercicios(request.POST)
+        form = formsEjercicios(request.POST, modulo=modulo)
         if form.is_valid():
             ejercicio = form.save()
             registrar_actividad('CREAR', 'Ejercicio', f'Creaste el ejercicio "{ejercicio.pregunta[:40]}"')
@@ -335,7 +343,7 @@ def crear_ejercicio(request):
             return redirect('ver_ejercicios', leccion_id=ejercicio.leccion.id)
     else:
         initial_data = {'leccion': leccion} if leccion else {}
-        form = formsEjercicios(initial=initial_data)
+        form = formsEjercicios(initial=initial_data, modulo=modulo)
 
     return render(request, 'th_app/crear_ejercicio.html', {
         'form': form,
@@ -346,16 +354,17 @@ def crear_ejercicio(request):
 def editar_ejercicio(request, ejercicio_id):
     ejercicio = get_object_or_404(Ejercicio, id=ejercicio_id)
     leccion = ejercicio.leccion
+    modulo = leccion.id_modulo if leccion else None
 
     if request.method == 'POST':
-        form = formsEjercicios(request.POST, instance=ejercicio)
+        form = formsEjercicios(request.POST, instance=ejercicio, modulo=modulo)
         if form.is_valid():
             ejercicio = form.save()
             registrar_actividad('EDITAR', 'Ejercicio', f'Editaste el ejercicio "{ejercicio.pregunta[:40]}"')
             messages.success(request, 'Ejercicio actualizado exitosamente.')
             return redirect('ver_ejercicios', leccion_id=leccion.id)
     else:
-        form = formsEjercicios(instance=ejercicio)
+        form = formsEjercicios(instance=ejercicio, modulo=modulo)
 
     return render(request, 'th_app/crear_ejercicio.html', {
         'form': form,

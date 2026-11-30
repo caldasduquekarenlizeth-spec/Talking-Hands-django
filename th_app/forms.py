@@ -17,6 +17,8 @@ class formsEditarPerfilPropio(forms.ModelForm):
             'foto': 'Foto de Perfil',
         }
 
+
+# ============================================== MODULOS =================================
 class formsModulos(forms.ModelForm):
     class Meta:
         model = Modulo
@@ -63,7 +65,8 @@ class formsModulos(forms.ModelForm):
         return descripcion
         
         
-            
+
+# ==================================================== LECCIONES ==============================
 class formsLecciones(forms.ModelForm):
     class Meta:
         model = Leccion
@@ -74,7 +77,48 @@ class formsLecciones(forms.ModelForm):
         # Asegura que el selector muestre el nombre de cada módulo
         self.fields['id_modulo'].queryset = Modulo.objects.all()
         self.fields['id_modulo'].empty_label = "-- Selecciona un Módulo --"
+    
+    def clean_nombre(self):
+            nombre = (self.cleaned_data.get('nombre') or '').strip()
+            
+            # Verificar longitud
+            if len(nombre) < 1 or len(nombre) > 50:
+                raise forms.ValidationError("El nombre es obligatorio y debe tener entre 1 y 50 caracteres.")
+            
+            # Verificar contenido (Solo letras, tildes y espacios)
+            if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9\s]+$', nombre):
+                raise forms.ValidationError("El nombre solo puede contener letras, espacios o números.")
+            
+            # Verificar que no sea únicamente númerico el nombre
+            if nombre.replace(' ', '').isdigit():
+                        raise forms.ValidationError("El nombre no puede estar compuesto únicamente por números.")
+            
+            return nombre
+        
+    def clean_descripcion(self):
+            descripcion = (self.cleaned_data.get('descripcion') or '').strip()
+            
+            if not descripcion:
+                raise forms.ValidationError("La descripción es obligatoria.")
+            
+            if len(descripcion) < 5 or len(descripcion) > 255:
+                raise forms.ValidationError("La descripción debe tener entre 5 y 255 caracteres")
+            
+            if descripcion.replace(' ', '').isdigit():
+                raise forms.ValidationError("La descripción no puede estar compuesta únicamente por números.")
+            
+            return descripcion
+    
+    def clean_puntos_xp(self):
+            puntos_xp = self.cleaned_data.get('puntos_xp')
+    
+            if puntos_xp is None or puntos_xp <= 0:
+                raise forms.ValidationError("Los puntos XP deben ser mayores a 0.")
+    
+            return puntos_xp
 
+
+# ===================================== EJERCICIOS =================================
 TIPOS_EJERCICIO = [
     ('', '-- Selecciona el tipo de ejercicio --'),
     ('SELECCION_MULTIPLE', 'Selección Múltiple'),
@@ -95,10 +139,15 @@ class formsEjercicios(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        modulo = kwargs.pop('modulo', None)
         super().__init__(*args, **kwargs)
         self.fields['leccion'].empty_label = "-- Selecciona una Lección --"
         self.fields['opcion_correcta'].empty_label = "-- Selecciona la Seña Correcta --"
 
+        if modulo is not None:
+            self.fields['leccion'].queryset = Leccion.objects.filter(id_modulo=modulo).order_by('id')
+    
+# =================================================== SEÑAS ============================================
 CATEGORIAS_SENNA = [
     ('', '-- Selecciona una categoría --'),
     ('Alfabeto', 'Alfabeto'),
@@ -110,6 +159,12 @@ CATEGORIAS_SENNA = [
 ]
 
 class formsSennas(forms.ModelForm):
+    categoria = forms.ChoiceField(
+        choices=CATEGORIAS_SENNA,
+        required=True,
+        label="Categoria",
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
     class Meta:
         model = Senna
         fields = ['nombre', 'descripcion', 'imagen', 'categoria']
@@ -195,6 +250,8 @@ class formsSennas(forms.ModelForm):
 
         return descripcion
 
+
+# ======================================== LOGROS ========================
 class formsLogros(forms.ModelForm):
     class Meta:
         model = Logro
