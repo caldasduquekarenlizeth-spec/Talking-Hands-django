@@ -113,7 +113,7 @@ class Perfil(models.Model):
     lecciones_completadas = models.ManyToManyField(Leccion, blank=True)
     logros_obtenidos = models.ManyToManyField(Logro, blank=True)
     xp_diario = models.IntegerField(default=0)
-    fecha_ultimo_xp = models.DateTimeField(null=True, blank=True)
+    fecha_ultimo_xp = models.DateField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.nombre or self.usuario} - {self.puntos_xp}XP"

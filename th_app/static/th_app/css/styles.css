@@ -1018,11 +1018,23 @@ body {
 .btn-continue-success {
   background-color: var(--verde_oscuro) !important;
   color: var(--blanco);
+  padding: 0.75rem 1rem;
+}
+
+.btn-continue-success:hover {
+  background-color: var(--verde);
+  transform: translateY(-2px);
 }
 
 .btn-continue-error {
   background-color: #dc2626 !important;
   color: var(--blanco);
+  padding: 0.75rem 1rem;
+}
+
+.btn-continue-error:hover {
+  background-color: #e03838;
+  transform: translateY(-2px);
 }
 
 @keyframes fadeIn {

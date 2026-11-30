@@ -625,6 +625,7 @@ def ver_ranking(request):
     })
 
 
+
 # ==========================================
 # VISTAS DEL APRENDIZ (RAMA GABRIEL)
 # ==========================================
@@ -698,6 +699,7 @@ def dashboard_aprendiz(request):
     }
     return render(request, "th_app/aprendiz/dashboard.html", context)
 
+
 @login_required
 def ranking(request):
     perfil = get_object_or_404(Perfil, usuario=request.user)
@@ -709,6 +711,7 @@ def ranking(request):
         "aprendices": lista_ranking,
     }
     return render(request, "th_app/aprendiz/ranking.html", context)
+
 
 @login_required
 def realizar_leccion(request, leccion_id):
