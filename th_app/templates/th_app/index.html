@@ -1,0 +1,78 @@
+{% extends 'th_app/base.html' %}
+{% load static %}
+
+{% block title %}Aprendizaje de Señas | Inicio{% endblock %}
+
+{% block content %}
+<!-- Sección Hero -->
+<section class="hero-section">
+  <div class="hero-container">
+    <div class="hero-content">
+      <span class="hero-tag">APRENDE · PRACTICA · COMUNÍCATE</span>
+      
+      <h1 class="hero-title">
+        Aprende lengua de señas<br>
+        <span class="hero-title-highlight">de una manera sencilla.</span>
+      </h1>
+
+      <p class="hero-description">
+        Una plataforma diseñada para aprender y practicar lengua de señas mediante módulos y actividades interactivas.
+      </p>
+
+      <div class="hero-buttons">
+        <a href="#registro" class="btn btn-primary">Crear una cuenta</a>
+        <a href="#login" class="btn btn-outline">Ya tengo una cuenta</a>
+      </div>
+    </div>
+
+    <!-- Emblema / Ilustración circular Talking Hands -->
+    <div class="hero-visual">
+      <div class="talking-badge-halo">
+        <div class="circulo-logo">
+          <!-- Icono SVG de mano en seña -->
+          <img src="static/th_app/images/logo_th.svg" alt="Icono talking hands">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Sección Características / ¿Qué encontrarás? -->
+<section class="features-section">
+  <div class="features-container">
+    <div class="section-heading">
+      <h2 class="section-title">¿Qué encontrarás?</h2>
+      <p class="section-subtitle">Empieza tu proceso de aprendizaje y avanza a tu propio ritmo.</p>
+    </div>
+
+    <div class="cards-grid">
+      <!-- Tarjeta 1 -->
+      <article class="feature-card">
+        <div class="card-icon icon-libros">📚</div>
+        <h3 class="card-title">Módulos de aprendizaje</h3>
+        <p class="card-text">
+          Explora diferentes módulos organizados para facilitar el aprendizaje paso a paso.
+        </p>
+      </article>
+
+      <!-- Tarjeta 2 -->
+      <article class="feature-card">
+        <div class="card-icon icon-senas">🤟</div>
+        <h3 class="card-title">Aprende nuevas señas</h3>
+        <p class="card-text">
+          Conoce y practica diferentes señas para ampliar tu vocabulario.
+        </p>
+      </article>
+
+      <!-- Tarjeta 3 -->
+      <article class="feature-card">
+        <div class="card-icon icon-practica">🎯</div>
+        <h3 class="card-title">Practica</h3>
+        <p class="card-text">
+          Refuerza tus conocimientos mediante actividades y ejercicios interactivos.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

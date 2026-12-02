@@ -1,0 +1,187 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Talking Hands{% endblock %}</title>
+    <meta name="description" content="Plataforma interactiva para aprender lengua de señas.">
+
+    {% if user.is_authenticated and user.is_staff and not '/aprendiz/' in request.path %}
+        <link rel="stylesheet" href="{% static 'th_app/css/inicio.css' %}">
+    {% else %}
+        <link rel="stylesheet" href="{% static 'th_app/css/styles.css' %}">
+    {% endif %}
+
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="{% if user.is_authenticated and user.is_staff and not '/aprendiz/' in request.path %}layout-body{% endif %}">
+
+    {% if user.is_authenticated and user.is_staff and not '/aprendiz/' in request.path %}
+        <!-- NAVBAR ADMIN -->
+        <header class="header-navbar">
+            <div class="marca">
+                <img src="{% static 'th_app/images/logo_th.svg' %}" alt="Logo Talking Hands" class="logo" />
+                <span>Talking Hands</span>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name in 'dashboard panel_admin' %}active{% endif %}">Inicio</a>
+
+                <div class="dropdown-container">
+                    <a href="{% url 'listar_perfiles' %}" class="nav-item dropdown-trigger {% if request.resolver_match.url_name in 'listar_perfiles crear_perfil eliminar_perfil listar_modulos' %}active{% endif %}">
+                        Gestión <span class="flecha-dropdown">▼</span>
+                    </a>
+                    <div class="dropdown-menu">
+                        <a href="{% url 'listar_perfiles' %}" class="dropdown-item {% if request.resolver_match.url_name == 'listar_perfiles' %}active{% endif %}">👤 Usuarios</a>
+                        <a href="{% url 'listar_modulos' %}" class="dropdown-item {% if request.resolver_match.url_name == 'listar_modulos' %}active{% endif %}">📚 Módulos</a>
+                        <a href="{% url 'listar_sennas' %}" class="dropdown-item">🤟 Señas</a>
+                        <a href="{% url 'listar_logros' %}" class="dropdown-item">🏆 Logros</a>
+                    </div>
+                </div>
+
+                <a href="{% url 'ver_perfil' %}" class="nav-item">Perfil</a>
+                <a href="{% url 'clasificacion_admin' %}" class="nav-item">Ranking</a>
+            </nav>
+
+            <div class="nav-acciones-derecha">
+                <div class="nav-notif-wrapper">
+                    <button type="button" class="btn-campana-nav" title="Actividad reciente">
+                        🔔
+                        {% if ultimas_actividades_nav %}
+                            <span class="punto-notif-nav"></span>
+                        {% endif %}
+                    </button>
+                    <div class="dropdown-notif-nav">
+                        <div class="dropdown-notif-header">Actividad reciente</div>
+                        {% for act in ultimas_actividades_nav %}
+                            <div class="dropdown-notif-item">
+                                <p>{{ act.detalle }}</p>
+                                <span>Hace {{ act.fecha|timesince }}</span>
+                            </div>
+                        {% empty %}
+                            <div class="dropdown-notif-vacio">Sin actividad reciente</div>
+                        {% endfor %}
+                        <a href="{% url 'ver_perfil' %}" class="dropdown-notif-footer">Ver historial completo →</a>
+                    </div>
+                </div>
+
+                <a href="{% url 'ver_perfil' %}" class="avatar-nav-perfil" title="Ir a mi perfil">
+                    {% if perfil_nav.foto %}
+                        <img src="{{ perfil_nav.foto.url }}" alt="{{ perfil_nav.nombre }}" class="img-avatar-circular">
+                    {% else %}
+                        {{ perfil_nav.nombre|default:"AD"|slice:":2"|upper }}
+                    {% endif %}
+                </a>
+
+                <form action="{% url 'logout' %}" method="POST" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-logout" title="Cerrar sesión">Salir</button>
+                </form>
+            </div>
+        </header>
+
+        <div class="contenido-principal-layout">
+            {% if messages %}
+                <div class="messages-container" style="max-width: 1200px; margin: 1rem auto 0; padding: 0 1.5rem;">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+    {% else %}
+        <!-- NAVBAR APRENDIZ / PÚBLICO -->
+        <header class="main-header">
+            <div class="nav-container">
+                <a href="{% if user.is_authenticated %}{% url 'dashboard_aprendiz' %}{% else %}/{% endif %}" class="brand-logo">
+                    <img src="{% static 'th_app/images/logo_th.svg' %}" alt="Talking Hands Logo" class="brand-logo-img">
+                    <span class="brand-logo-text">Talking Hands</span>
+                </a>
+
+                <nav class="nav-menu">
+                    {% if user.is_authenticated %}
+                        <ul class="nav-links">
+                            <li><a href="{% url 'dashboard_aprendiz' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard_aprendiz' %}active{% endif %}">Ruta</a></li>
+                            <li><a href="{% url 'diccionario_sennas' %}" class="nav-item {% if request.resolver_match.url_name == 'diccionario_sennas' %}active{% endif %}">Diccionario LSC</a></li>
+                            <li><a href="{% url 'ranking' %}" class="nav-item {% if request.resolver_match.url_name == 'ranking' %}active{% endif %}">Ranking</a></li> 
+                            <li><a href="{% url 'mis_logros' %}" class="nav-item {% if request.resolver_match.url_name == 'mis_logros' %}active{% endif %}">Logros</a></li>
+                        </ul>
+
+                        <div class="nav-user-actions">
+                            {% if user.perfil %}
+                                <div class="nav-xp-badge">⚡ <span>{{ user.perfil.puntos_xp }} XP</span></div>
+                            {% endif %}
+                            <a href="{% url 'perfil_y_ranking' %}" class="nav-username" title="Mi Perfil">
+                                <span class="user-avatar-mini">👤</span>
+                                <span>{{ user.username }}</span>
+                            </a>
+                            <form action="{% url 'logout' %}" method="POST" class="logout-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-logout" title="Cerrar sesión">Salir</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <div class="nav-guest-actions">
+                            <a href="{% url 'login' %}" class="btn-text">Iniciar sesión</a>
+                            <a href="{% url 'registro' %}" class="btn btn-primary btn-sm">Registrarse</a>
+                        </div>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
+
+        {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <main class="content-area">
+    {% endif %}
+
+        <!-- ÚNICO BLOQUE DE CONTENIDO -->
+        {% block content %}{% endblock %}
+
+    {% if user.is_authenticated and user.is_staff and not '/aprendiz/' in request.path %}
+        </div>
+    {% else %}
+        </main>
+    {% endif %}
+
+    <!-- FOOTER UNIFICADO -->
+    <footer class="footer-simple">
+        <p>© 2026 Talking Hands — Plataforma educativa de Lengua de Señas Colombiana | <a href="#" onclick="abrirModalSoporte(event)" style="color: inherit; text-decoration: underline;">Soporte</a></p>
+    </footer>
+
+    <!-- Modal de Soporte y Contacto -->
+    <div id="modal-soporte" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;" onclick="cerrarModalSoporte(event)">
+        <div style="background: #ffffff; color: #1f2937; max-width: 440px; width: 100%; border-radius: 14px; padding: 1.75rem; position: relative; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);" onclick="event.stopPropagation()">
+            <button type="button" onclick="cerrarModalSoporte()" aria-label="Cerrar ventana de soporte" style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; font-size: 1.25rem; cursor: pointer; color: #6b7280;">✕</button>
+            <h3 style="margin: 0 0 0.5rem; font-size: 1.25rem; color: #111827;">🛠️ Soporte Talking Hands</h3>
+            <p style="margin: 0 0 1rem; font-size: 0.92rem; color: #4b5563; line-height: 1.5;">
+                ¿Tienes dudas sobre el uso de la plataforma, inconvenientes con tu cuenta o sugerencias sobre las señas LSC?
+            </p>
+            <div style="background: #f3f4f6; padding: 0.85rem 1rem; border-radius: 8px; font-size: 0.9rem; margin-bottom: 1.25rem;">
+                <p style="margin: 0 0 0.35rem;"><strong>📧 Correo de soporte:</strong> <a href="mailto:soporte@talkinghands.edu.co" style="color: #16a34a;">soporte@talkinghands.edu.co</a></p>
+                <p style="margin: 0;"><strong>📍 Centro de formación:</strong> CIDE Soacha — Colombia</p>
+            </div>
+            <button type="button" onclick="cerrarModalSoporte()" style="width: 100%; padding: 0.65rem; background: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">Entendido</button>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalSoporte(e) {
+            if (e) e.preventDefault();
+            document.getElementById('modal-soporte').style.display = 'flex';
+        }
+        function cerrarModalSoporte() {
+            document.getElementById('modal-soporte').style.display = 'none';
+        }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
