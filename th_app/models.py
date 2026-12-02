@@ -5,7 +5,7 @@ from django.utils import timezone
 
 
 class Modulo(models.Model):
-    nombre = models.CharField(max_length=80)
+    nombre = models.CharField(max_length=35)
     descripcion = models.TextField()
 
     def __str__(self):
@@ -13,7 +13,7 @@ class Modulo(models.Model):
 
 
 class Leccion(models.Model):
-    nombre = models.CharField(max_length=80)
+    nombre = models.CharField(max_length=50)
     descripcion = models.TextField()
     puntos_xp = models.PositiveIntegerField(default=15)
     id_modulo = models.ForeignKey(Modulo, verbose_name="modulo", on_delete=models.CASCADE)
@@ -25,6 +25,7 @@ class Leccion(models.Model):
 class Senna(models.Model):
     nombre = models.CharField(max_length=50)
     descripcion = models.TextField()
+    pista = models.CharField(max_length=50, blank=True, null=True)
     imagen = models.ImageField(upload_to="sennas/")
     categoria = models.TextField()
 
@@ -61,7 +62,7 @@ class Ejercicio(models.Model):
 
     def __str__(self):
         return f"{self.pregunta} ({self.leccion.nombre})"
-
+    
     def clean(self):
         super().clean()
         if self.pk and self.opcion_correcta:
@@ -150,6 +151,7 @@ class ActividadAdmin(models.Model):
         ('Ejercicio', 'Ejercicio'),
         ('Seña', 'Seña'),
         ('Logro', 'Logro'),
+        ('Perfil', 'Perfil'),
     ]
 
     perfil = models.ForeignKey(

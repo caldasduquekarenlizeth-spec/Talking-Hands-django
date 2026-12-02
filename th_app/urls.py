@@ -11,7 +11,7 @@ urlpatterns = [
     path('', views.inicio, name='inicio'),
     path('registro/', views.registro_aprendiz, name='registro'),
     path('login/', auth_views.LoginView.as_view(template_name='th_app/aprendiz/login.html'), name='login'),
-    path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
+    path('logout/', views.cerrar_sesion, name='logout'),
 
     # ==========================================
     # RUTAS DEL APRENDIZ
@@ -70,8 +70,7 @@ urlpatterns = [
     path('mi-perfil/editar/<int:perfil_id>/', views.editar_perfil_propio, name='editar_perfil_propio'),
     path('perfil/cambiar-contrasena/', views.cambiar_contrasena, name='cambiar_contrasena'),
     path('perfil/auditoria/', views.gestion_auditoria, name='gestion_auditoria'),
-    path('perfil/estado-sistema/', views.config_sistema, name='config_sistema'),
-    path('ranking/', views.ver_ranking, name='ver_ranking'),
+    path('panel-admin/clasificacion/', views.ver_ranking, name='clasificacion_admin'),
     
     
     # 1. Formulario para ingresar el correo

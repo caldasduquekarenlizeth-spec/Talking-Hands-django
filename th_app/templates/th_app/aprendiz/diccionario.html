@@ -43,14 +43,16 @@
     <!-- Barra de Filtros por Categoría -->
     <nav class="dict-categories-bar" aria-label="Filtrar por categoría">
       <a href="{% url 'diccionario_sennas' %}{% if query %}?q={{ query|urlencode }}{% endif %}" 
-         class="cat-pill {% if not categoria_actual %}active{% endif %}">
+         class="cat-pill {% if not categoria_actual %}active{% endif %}"
+         {% if not categoria_actual %}aria-current="page"{% endif %}>
         Todas
       </a>
 
       {% for cat in categorias %}
         {% if cat %}
           <a href="{% url 'diccionario_sennas' %}?categoria={{ cat|urlencode }}{% if query %}&q={{ query|urlencode }}{% endif %}" 
-             class="cat-pill {% if categoria_actual|lower == cat|lower %}active{% endif %}">
+             class="cat-pill {% if categoria_actual|lower == cat|lower %}active{% endif %}"
+             {% if categoria_actual|lower == cat|lower %}aria-current="page"{% endif %}>
             {{ cat }}
           </a>
         {% endif %}

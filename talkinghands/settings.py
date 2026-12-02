@@ -49,6 +49,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'th_app.middleware.RedirigirAutenticadosMiddleware', # Middleware creado para redirigir al dashboard principal si ya se inició sesión
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -132,6 +133,8 @@ STATICFILES_DIRS = [
     BASE_DIR / 'th_app' / 'static',
 ]
 
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -154,3 +157,48 @@ DEFAULT_FROM_EMAIL = "Talking Hands <talkinghands12@gmail.com>"
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard_aprendiz'
 LOGOUT_REDIRECT_URL = 'inicio'
+
+
+# ===== ARCHIVO LOG DEL SISTEMA =====
+LOGS_DIR = BASE_DIR / 'logs'
+os.makedirs(LOGS_DIR, exist_ok=True)
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'detallado': {
+            'format': '[{asctime}] {levelname} | {name} | {message}',
+            'style': '{',
+            'datefmt': '%Y-%m-%d %H:%M:%S',
+        },
+    },
+    'handlers': {
+        'archivo_log': {
+            'level': 'INFO',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': LOGS_DIR / 'talking_hands.log',
+            'maxBytes': 5 * 1024 * 1024,  # 5 MB por archivo
+            'backupCount': 3,             # Conserva hasta 3 respaldos rotados
+            'formatter': 'detallado',
+            'encoding': 'utf-8',
+        },
+        'consola': {
+            'level': 'INFO',
+            'class': 'logging.StreamHandler',
+            'formatter': 'detallado',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['archivo_log', 'consola'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+        'th_app': {
+            'handlers': ['archivo_log', 'consola'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

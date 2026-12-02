@@ -19,11 +19,6 @@
 
     {% if messages or form.errors %}
         <div class="messages-container">
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}">
-                {{ message }}
-                </div>
-            {% endfor %}
 
             {% if form.errors %}
                 <div class="alert alert-error">
@@ -37,7 +32,7 @@
         {% csrf_token %}
         
         <div class="form-group">
-            <label for="id_username">Usuario:</label>
+            <label for="id_username">Username:</label>
             <input 
             type="text" 
             name="username"
@@ -55,7 +50,7 @@
                     type="password" 
                     id="id_password" 
                     name="password"
-                    placeholder="••••••••" 
+                    placeholder="Ingresa tu contraseña" 
                     required 
                     class="form-input password-field"
                 >

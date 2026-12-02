@@ -16,3 +16,6 @@ media/
 # Configuración local de editor
 .vscode/
 .env
+
+*.log
+logs/

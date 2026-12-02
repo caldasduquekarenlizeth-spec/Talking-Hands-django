@@ -1,16 +1,19 @@
-import csv
-import random
-from django.db import models
+import csv, re, random
+from django.db import models, transaction
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from django.db.models import Sum, Q
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash, logout
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse
-
+from django.core.cache import cache
 from .models import Perfil, Modulo, Leccion, Ejercicio, Senna, Logro, ActividadAdmin, TipoLogro
+from django.contrib.auth.password_validation import validate_password
 from .forms import (
     formsPerfiles,
     formsModulos,
@@ -85,32 +88,80 @@ def inicio(request):
 
 def registro_aprendiz(request):
     if request.method == "POST":
-        username = request.POST.get("username")
-        email = request.POST.get("email")
-        password = request.POST.get("password")
+        username = (request.POST.get("username") or "").strip()
+        email = (request.POST.get("email") or "").strip().lower()
+        password = request.POST.get("password") or ""
 
-        if User.objects.filter(username=username).exists():
-            messages.error(request, "Ese nombre de usuario ya está en uso.")
-            return redirect("registro")
+        def render_error(mensaje):
+            return render(request, "th_app/aprendiz/register.html", {
+                "error": mensaje,
+                "username_val": username,
+                "email_val": email,
+            })
 
-        user = User.objects.create_user(username=username, email=email, password=password)
-        grupo_aprendiz, _ = Group.objects.get_or_create(name='Aprendiz')
-        user.groups.add(grupo_aprendiz)
+        # 1. Validar Usuario (Username): 5-25 chars, alfanumérico + '_', no solo números
+        if not (5 <= len(username) <= 25):
+            return render_error("El usuario debe tener entre 5 y 25 caracteres.")
+        if not re.match(r"^[a-zA-Z0-9_]+$", username) or username.isdigit():
+            return render_error("El usuario solo puede contener letras, números y guion bajo (_), y no puede ser únicamente numérico.")
+        if User.objects.filter(username__iexact=username).exists():
+            return render_error("Ese nombre de usuario ya está en uso.")
 
-        Perfil.objects.create(
-            usuario=user,
-            nombre=username[:25],
-            email=email,
-            puntos_xp=0,
-            rol='APRENDIZ'
-        )
+        # 2. Validar Correo electrónico
+        if not email:
+            return render_error("El correo electrónico es obligatorio.")
+        try:
+            validate_email(email)
+        except ValidationError:
+            return render_error("Ingresa un correo electrónico válido.")
+        if User.objects.filter(email__iexact=email).exists() or Perfil.objects.filter(email__iexact=email).exists():
+            return render_error("Ese correo electrónico ya está registrado.")
+
+        # 3. Validar Contraseña: 6-25 chars + complejidad
+        if not (6 <= len(password) <= 25):
+            return render_error("La contraseña debe tener entre 6 y 25 caracteres.")
+        if (not re.search(r"[A-Z]", password) or
+            not re.search(r"[a-z]", password) or
+            not re.search(r"\d", password) or
+            not re.search(r"[^a-zA-Z0-9]", password)):
+            return render_error("La contraseña debe incluir al menos una mayúscula, una minúscula, un número y un carácter especial.")
+
+        secuencias_prohibidas = ['12345', '123456', 'qwerty', 'asdfgh', 'abcde', 'password', 'contrasena', 'admin', 'talkinghands']
+        if any(seq in password.lower() for seq in secuencias_prohibidas):
+            return render_error("La contraseña contiene secuencias o palabras demasiado predecibles (ej. 123456, qwerty).")
+
+        try:
+            usuario_temporal = User(username=username, email=email)
+            validate_password(password, user=usuario_temporal)
+        except ValidationError as e:
+            return render_error(" ".join(e.messages))
+
+        # 4. Creación atómica de User + Grupo + Perfil
+        with transaction.atomic():
+            user = User.objects.create_user(username=username, email=email, password=password)
+            grupo_aprendiz, _ = Group.objects.get_or_create(name='Aprendiz')
+            user.groups.add(grupo_aprendiz)
+
+            Perfil.objects.create(
+                usuario=user,
+                nombre=username,
+                email=email,
+                puntos_xp=0,
+                rol='APRENDIZ'
+            )
 
         login(request, user)
-        messages.success(request, f"¡Bienvenido {username}! Ya puedes empezar a aprender lengua de señas colombiana.")
+        messages.success(request, f"¡Bienvenido {username}! Ya puedes empezar a aprender Lengua de Señas Colombiana.")
         return redirect("dashboard_aprendiz")
 
     return render(request, "th_app/aprendiz/register.html")
 
+
+def cerrar_sesion(request):
+    # Consumir y limpiar cualquier mensaje pendiente antes de cerrar sesión
+    list(messages.get_messages(request))
+    logout(request)
+    return redirect('login')
 
 # ==========================================
 # VISTAS DE ADMINISTRACIÓN (PANEL ADMIN)
@@ -180,11 +231,27 @@ def editar_perfil(request, perfil_id):
 @solo_admin
 def eliminar_perfil(request, perfil_id):
     perfil = get_object_or_404(Perfil, id=perfil_id)
+
+    # Evita que el administrador elimine su propia cuenta activa por accidente
+    if perfil.usuario == request.user:
+        messages.error(request, 'No puedes eliminar tu propio perfil de administrador mientras tienes sesión iniciada.')
+        return redirect('listar_perfiles')
+
     if request.method == 'POST':
         nombre_perfil = perfil.nombre
-        perfil.delete()
+        usuario = perfil.usuario
+
+        # 1. Borramos sus actividades vinculadas para evitar bloqueos de llave foránea
+        ActividadAdmin.objects.filter(perfil=perfil).delete()
+
+        # 2. Eliminamos el User (que borra en cascada el Perfil) o solo el Perfil si no tiene User
+        if usuario:
+            usuario.delete()
+        else:
+            perfil.delete()
+
         registrar_actividad('ELIMINAR', 'Perfil', f'Eliminaste el perfil "{nombre_perfil}"')
-        messages.success(request, 'Perfil eliminado correctamente')
+        messages.success(request, 'Perfil eliminado correctamente.')
         return redirect('listar_perfiles')
 
     return render(request, 'th_app/eliminar_perfil.html', {'perfil': perfil})
@@ -609,21 +676,6 @@ def gestion_auditoria(request):
     total_registros = ActividadAdmin.objects.count()
     return render(request, 'th_app/gestion_auditoria.html', {'total_registros': total_registros})
 
-@solo_admin
-def config_sistema(request):
-    modo_mantenimiento = request.session.get('modo_mantenimiento', False)
-
-    if request.method == 'POST':
-        nuevo_estado = 'modo_mantenimiento' in request.POST
-        request.session['modo_mantenimiento'] = nuevo_estado
-        estado_texto = "activado" if nuevo_estado else "desactivado"
-        registrar_actividad('EDITAR', 'Módulo', f'Modo mantenimiento {estado_texto}')
-        messages.success(request, f'Modo mantenimiento {estado_texto} correctamente.')
-        return redirect('config_sistema')
-
-    return render(request, 'th_app/config_sistema.html', {
-        'modo_mantenimiento': modo_mantenimiento
-    })
 
 @solo_admin
 def ver_ranking(request):
@@ -632,8 +684,6 @@ def ver_ranking(request):
     return render(request, 'th_app/ranking.html', {
         'aprendices': aprendices,
     })
-
-
 
 # ==========================================
 # VISTAS DEL APRENDIZ (RAMA GABRIEL)
@@ -711,6 +761,9 @@ def dashboard_aprendiz(request):
 
 @login_required
 def ranking(request):
+    if es_administrador(request.user):
+        return redirect("clasificacion_admin")
+
     perfil = get_object_or_404(Perfil, usuario=request.user)
     lista_ranking = obtener_ranking_aprendices()
     
@@ -795,41 +848,33 @@ def realizar_leccion(request, leccion_id):
 
 
 def verificar_logros(perfil):
-    # Excluir los logros que el usuario ya tiene
     obtenidos_ids = perfil.logros_obtenidos.values_list("id", flat=True)
     logros_pendientes = Logro.objects.exclude(id__in=obtenidos_ids)
 
-    # Métricas actuales del aprendiz
     xp_actual = perfil.puntos_xp
     lecciones_count = perfil.lecciones_completadas.count()
     racha_actual = getattr(perfil, "racha_dias", 0)
-    # Señas aprendidas
     sennas_count = getattr(perfil, "sennas_aprendidas", perfil.lecciones_completadas).count()
-    # Nivel (cada 25 xp sube un nivel)
     nivel_actual = (xp_actual // 25) + 1
 
     for logro in logros_pendientes:
-        tipo = (getattr(logro, "tipo", "") or "").lower().strip()
-        # Toma el valor meta del campo numérico que haya en Logro (puntos_xp, meta o requisito)
+        tipo = (getattr(logro, "tipo", "") or "").upper().strip()
         requisito = getattr(logro, "meta", None) or getattr(logro, "puntos_xp", 0)
         cumple = False
 
-        if tipo in "LECCION":
+        if tipo in ["LEC", "LECCION"]:
             cumple = lecciones_count >= requisito
-        elif tipo == "RACHA":
+        elif tipo in ["RAC", "RACHA"]:
             cumple = racha_actual >= requisito
-        elif tipo in ["SEN", "Señas"]:
+        elif tipo in ["SEN", "SEÑAS", "SENNAS"]:
             cumple = sennas_count >= requisito
-        elif tipo == ["NIV","Nivel"]:
+        elif tipo in ["NIV", "NIVEL"]:
             cumple = nivel_actual >= requisito
-        elif tipo == ["DIF","Dificultad"]:
-            # Se desbloquea si alcanza el XP requerido en algunas lecciones
+        elif tipo in ["DIF", "DIFICULTAD"]:
             cumple = xp_actual >= requisito
-        elif tipo in ["EXP", "Exploracion"]:
-            # Ej: ha visitado el diccionario o completado su primera lección
+        elif tipo in ["EXP", "EXPLORACION"]:
             cumple = lecciones_count >= max(1, requisito)
         else:
-            # Respaldo por defecto: comparación directa por puntos_xp
             cumple = xp_actual >= logro.puntos_xp
 
         if cumple:

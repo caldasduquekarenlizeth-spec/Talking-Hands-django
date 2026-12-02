@@ -107,8 +107,8 @@
 
     <!-- Columna Lateral Derecha -->
     <aside class="learn-sidebar">
-      <!-- META XP DIARIA -->
-      <section class="sidebar-widget">
+      <!-- META DIARIA -->
+        <div class="sidebar-widget">
           <div class="widget-header">
             <h3 class="widget-title">🎯 Meta Diaria</h3>
             <span class="widget-goal-count">{{ xp_hoy }} / {{ meta_diaria }} XP</span>
@@ -119,7 +119,8 @@
           <p class="widget-hint">
             Completa ejercicios hoy para alcanzar tu meta diaria de {{ meta_diaria }} XP.
           </p>
-      </section>
+        </div>
+      
 
       <!-- RANKING -->
       <div class="sidebar-widget">
@@ -134,7 +135,6 @@
               <span class="rank-pos" style="width: 24px; font-size: 0.9rem;">
                 {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
               </span>
-
               <div class="rank-user-avatar" style="width: 30px; height: 30px; font-size: 0.8rem;">
                 {{ item.nombre|default:item.usuario.username|slice:":1"|upper }}
               </div>
