@@ -10,7 +10,7 @@ urlpatterns = [
     # ==========================================
     path('', views.inicio, name='inicio'),
     path('registro/', views.registro_aprendiz, name='registro'),
-    path('login/', auth_views.LoginView.as_view(template_name='th_app/aprendiz/login.html'), name='login'),
+    path('login/', auth_views.LoginView.as_view(template_name='th_app/login.html'), name='login'),
     path('logout/', views.cerrar_sesion, name='logout'),
 
     # ==========================================

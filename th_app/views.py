@@ -181,7 +181,7 @@ def dashboard(request):
         'total_logros': total_logros,
         'ultimos_usuarios': ultimos_usuarios,
     }
-    return render(request, 'th_app/inicio_admin.html', context)
+    return render(request, 'th_app/admin/inicio_admin.html', context)
 
 @solo_admin
 def listar_perfiles(request):
@@ -193,7 +193,7 @@ def listar_perfiles(request):
     else:
         perfiles = Perfil.objects.all()
 
-    return render(request, 'th_app/listar_perfiles.html', {
+    return render(request, 'th_app/admin/listar_perfiles.html', {
         'perfiles': perfiles,
         'query': query
     })
@@ -207,7 +207,7 @@ def crear_perfil(request):
         messages.success(request, 'Perfil creado exitosamente.')
         return redirect('listar_perfiles')
 
-    return render(request, 'th_app/crear_perfil.html', {
+    return render(request, 'th_app/admin/crear_perfil.html', {
         'form': form,
         'titulo': "Crear Nuevo Perfil",
     })
@@ -223,7 +223,7 @@ def editar_perfil(request, perfil_id):
         messages.success(request, 'Perfil actualizado exitosamente.')
         return redirect('listar_perfiles')
 
-    return render(request, 'th_app/crear_perfil.html', {
+    return render(request, 'th_app/admin/crear_perfil.html', {
         'form': form,
         'titulo': f"Editar a {perfil.nombre}",
     })
@@ -254,7 +254,7 @@ def eliminar_perfil(request, perfil_id):
         messages.success(request, 'Perfil eliminado correctamente.')
         return redirect('listar_perfiles')
 
-    return render(request, 'th_app/eliminar_perfil.html', {'perfil': perfil})
+    return render(request, 'th_app/admin/eliminar_perfil.html', {'perfil': perfil})
 
 @solo_admin
 def listar_modulos(request):
@@ -266,7 +266,7 @@ def listar_modulos(request):
     else:
         modulos = Modulo.objects.all()
 
-    return render(request, 'th_app/listar_modulos.html', {
+    return render(request, 'th_app/admin/listar_modulos.html', {
         'modulos': modulos,
         'query': query
     })
@@ -280,7 +280,7 @@ def crear_modulo(request):
         messages.success(request, 'Modulo creado exitosamente.')
         return redirect('listar_modulos')
 
-    return render(request, 'th_app/crear_modulo.html', {
+    return render(request, 'th_app/admin/crear_modulo.html', {
         'form': form,
         'titulo': "Crear Nuevo Modulo",
     })
@@ -295,7 +295,7 @@ def editar_modulo(request, modulo_id):
         messages.success(request, 'Modulo actualizado exitosamente.')
         return redirect('listar_modulos')
 
-    return render(request, 'th_app/crear_modulo.html', {
+    return render(request, 'th_app/admin/crear_modulo.html', {
         'form': form,
         'titulo': f"Editar a {modulo.nombre}",
     })
@@ -310,14 +310,14 @@ def eliminar_modulo(request, modulo_id):
         messages.success(request, 'Modulo eliminado correctamente')
         return redirect('listar_modulos')
 
-    return render(request, 'th_app/eliminar_modulo.html', {'modulo': modulo})
+    return render(request, 'th_app/admin/eliminar_modulo.html', {'modulo': modulo})
 
 @solo_admin
 def ver_lecciones(request, modulo_id):
     modulo = get_object_or_404(Modulo, id=modulo_id)
     lecciones = Leccion.objects.filter(id_modulo=modulo).order_by('id')
 
-    return render(request, 'th_app/listar_lecciones.html', {
+    return render(request, 'th_app/admin/listar_lecciones.html', {
         'modulo': modulo,
         'lecciones': lecciones,
     })
@@ -338,7 +338,7 @@ def crear_leccion(request):
         initial_data = {'id_modulo': modulo} if modulo else {}
         form = formsLecciones(initial=initial_data)
 
-    return render(request, 'th_app/crear_leccion.html', {
+    return render(request, 'th_app/admin/crear_leccion.html', {
         'form': form,
         'modulo': modulo,
         'titulo': "Crear Nueva Lección",
@@ -359,7 +359,7 @@ def editar_leccion(request, leccion_id):
     else:
         form = formsLecciones(instance=leccion)
 
-    return render(request, 'th_app/crear_leccion.html', {
+    return render(request, 'th_app/admin/crear_leccion.html', {
         'form': form,
         'modulo': modulo,
         'titulo': f"Editar a {leccion.nombre}",
@@ -376,14 +376,14 @@ def eliminar_leccion(request, leccion_id):
         messages.success(request, 'Leccion eliminada correctamente')
         return redirect('ver_lecciones', modulo_id=modulo_id)
 
-    return render(request, 'th_app/eliminar_leccion.html', {'leccion': leccion})
+    return render(request, 'th_app/admin/eliminar_leccion.html', {'leccion': leccion})
 
 @solo_admin
 def ver_ejercicios(request, leccion_id):
     leccion = get_object_or_404(Leccion, id=leccion_id)
     ejercicios = Ejercicio.objects.filter(leccion=leccion).order_by('id')
 
-    return render(request, 'th_app/listar_ejercicios.html', {
+    return render(request, 'th_app/admin/listar_ejercicios.html', {
         'leccion': leccion,
         'ejercicios': ejercicios,
     })
@@ -412,7 +412,7 @@ def crear_ejercicio(request):
         initial_data = {'leccion': leccion} if leccion else {}
         form = formsEjercicios(initial=initial_data, modulo=modulo)
 
-    return render(request, 'th_app/crear_ejercicio.html', {
+    return render(request, 'th_app/admin/crear_ejercicio.html', {
         'form': form,
         'leccion': leccion
     })
@@ -433,7 +433,7 @@ def editar_ejercicio(request, ejercicio_id):
     else:
         form = formsEjercicios(instance=ejercicio, modulo=modulo)
 
-    return render(request, 'th_app/crear_ejercicio.html', {
+    return render(request, 'th_app/admin/crear_ejercicio.html', {
         'form': form,
         'leccion': leccion,
         'titulo': f"Editar Ejercicio: {ejercicio.pregunta[:30]}...",
@@ -451,7 +451,7 @@ def eliminar_ejercicio(request, ejercicio_id):
         messages.success(request, 'Ejercicio eliminado correctamente.')
         return redirect('ver_ejercicios', leccion_id=leccion_id)
 
-    return render(request, 'th_app/eliminar_ejercicio.html', {'ejercicio': ejercicio})
+    return render(request, 'th_app/admin/eliminar_ejercicio.html', {'ejercicio': ejercicio})
 
 @solo_admin
 def listar_sennas(request):
@@ -469,7 +469,7 @@ def listar_sennas(request):
 
     categorias = Senna.objects.values_list('categoria', flat=True).distinct()
 
-    return render(request, 'th_app/listar_sennas.html', {
+    return render(request, 'th_app/admin/listar_sennas.html', {
         'sennas': sennas,
         'query': query,
         'categoria_actual': categoria or 'Todas',
@@ -488,7 +488,7 @@ def crear_senna(request):
     else:
         form = formsSennas()
 
-    return render(request, 'th_app/crear_senna.html', {
+    return render(request, 'th_app/admin/crear_senna.html', {
         'form': form,
         'titulo': 'Nueva Seña'
     })
@@ -507,7 +507,7 @@ def editar_senna(request, senna_id):
     else:
         form = formsSennas(instance=senna)
 
-    return render(request, 'th_app/crear_senna.html', {
+    return render(request, 'th_app/admin/crear_senna.html', {
         'form': form,
         'senna': senna,
         'titulo': f'Editar Seña: {senna.nombre}'
@@ -525,7 +525,7 @@ def eliminar_senna(request, senna_id):
         messages.success(request, 'Seña eliminada correctamente')
         return redirect('listar_sennas')
 
-    return render(request, 'th_app/eliminar_senna.html', {'senna': senna})
+    return render(request, 'th_app/admin/eliminar_senna.html', {'senna': senna})
 
 @solo_admin
 def listar_logros(request):
@@ -534,7 +534,7 @@ def listar_logros(request):
     puntaje_maximo = logros.aggregate(total_xp=Sum('puntos_xp'))['total_xp'] or 0
     total_lecciones = Leccion.objects.count()
 
-    return render(request, 'th_app/listar_logros.html', {
+    return render(request, 'th_app/admin/listar_logros.html', {
         'logros': logros,
         'total_logros': total_logros,
         'puntaje_maximo': puntaje_maximo,
@@ -553,7 +553,7 @@ def crear_logro(request):
     else:
         form = formsLogros()
 
-    return render(request, 'th_app/crear_logro.html', {
+    return render(request, 'th_app/admin/crear_logro.html', {
         'form': form,
         'titulo': 'Crear Nuevo Logro'
     })
@@ -572,7 +572,7 @@ def editar_logro(request, logro_id):
     else:
         form = formsLogros(instance=logro)
 
-    return render(request, 'th_app/crear_logro.html', {
+    return render(request, 'th_app/admin/crear_logro.html', {
         'form': form,
         'logro': logro,
         'titulo': f'Editar Logro: {logro.nombre}'
@@ -589,7 +589,7 @@ def eliminar_logro(request, logro_id):
         messages.success(request, 'Logro eliminado correctamente.')
         return redirect('listar_logros')
 
-    return render(request, 'th_app/eliminar_logro.html', {'logro': logro})
+    return render(request, 'th_app/admin/eliminar_logro.html', {'logro': logro})
 
 @solo_admin
 def ver_perfil(request):
@@ -604,7 +604,7 @@ def ver_perfil(request):
         )
     actividades = ActividadAdmin.objects.all()[:10]
 
-    return render(request, 'th_app/perfil.html', {
+    return render(request, 'th_app/admin/perfil.html', {
         'perfil': perfil,
         'actividades': actividades,
     })
@@ -623,7 +623,7 @@ def editar_perfil_propio(request, perfil_id):
     else:
         form = formsEditarPerfilPropio(instance=perfil)
 
-    return render(request, 'th_app/editar_perfil.html', {
+    return render(request, 'th_app/admin/editar_perfil.html', {
         'form': form,
         'perfil': perfil,
     })
@@ -650,7 +650,7 @@ def cambiar_contrasena(request):
     else:
         form = PasswordChangeForm(usuario)
 
-    return render(request, 'th_app/cambiar_contrasena.html', {'form': form})
+    return render(request, 'th_app/admin/cambiar_contrasena.html', {'form': form})
 
 @solo_admin
 def gestion_auditoria(request):
@@ -674,14 +674,14 @@ def gestion_auditoria(request):
             return redirect('ver_perfil')
 
     total_registros = ActividadAdmin.objects.count()
-    return render(request, 'th_app/gestion_auditoria.html', {'total_registros': total_registros})
+    return render(request, 'th_app/admin/gestion_auditoria.html', {'total_registros': total_registros})
 
 
 @solo_admin
 def ver_ranking(request):
     aprendices = obtener_ranking_aprendices()
 
-    return render(request, 'th_app/ranking.html', {
+    return render(request, 'th_app/admin/ranking.html', {
         'aprendices': aprendices,
     })
 
